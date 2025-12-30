@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PulseStream Analytics Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-dark: #05060c;
+      --bg-light: #101626;
+      --card-dark: rgba(18, 22, 35, 0.85);
+      --text-light: #f5f7ff;
+      --muted: rgba(255, 255, 255, 0.65);
+      --accent: 210;
+    }
+    * {
+      font-family: "Space Grotesk", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease;
+    }
+
+    /* Left Side Background Enhancements */
+    .left-atmosphere {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 35%;
+      max-width: 480px;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .left-atmosphere * {
+      pointer-events: none;
+    }
+
+    /* Glowing Gradient Orbs */
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.4;
+      animation: orbFloat 12s ease-in-out infinite;
+    }
+    .orb-1 {
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(58, 163, 255, 0.4), transparent 70%);
+      top: 20%;
+      left: -50px;
+      animation-delay: 0s;
+    }
+    .orb-2 {
+      width: 200px;
+      height: 200px;
+      background: radial-gradient(circle, rgba(255, 73, 205, 0.3), transparent 70%);
+      top: 45%;
+      left: 20px;
+      animation-delay: -4s;
+    }
+    .orb-3 {
+      width: 250px;
+      height: 250px;
+      background: radial-gradient(circle, rgba(34, 197, 94, 0.25), transparent 70%);
+      top: 70%;
+      left: -30px;
+      animation-delay: -8s;
+    }
+    @keyframes orbFloat {
+      0%, 100% { transform: translateY(0) scale(1); opacity: 0.4; }
+      50% { transform: translateY(-20px) scale(1.05); opacity: 0.5; }
+    }
+
+    /* Abstract Grid Pattern */
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse at left center, black 20%, transparent 70%);
+      animation: gridMove 30s linear infinite;
+    }
+    @keyframes gridMove {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(60px); }
+    }
+
+    /* Wave/Data Flow Pattern */
+    .wave-overlay {
+      position: absolute;
+      bottom: 10%;
+      left: 0;
+      right: 0;
+      height: 200px;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320'%3E%3Cpath fill='rgba(58,163,255,0.03)' d='M0,160L48,176C96,192,192,224,288,213.3C384,203,480,149,576,122.7C672,96,768,96,864,112C960,128,1056,160,1152,165.3C1248,171,1344,149,1392,138.7L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z'%3E%3C/path%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-size: 100% 100%;
+      animation: waveFlow 8s ease-in-out infinite alternate;
+    }
+    @keyframes waveFlow {
+      0% { transform: translateX(-2%); }
+      100% { transform: translateX(2%); }
+    }
+
+    /* Noise Overlay */
+    .noise-overlay {
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      opacity: 0.015;
+      pointer-events: none;
+    }
+
+    /* Live Signal Status Panel */
+    .signal-panel {
+      position: absolute;
+      top: 25%;
+      right: 20px;
+      width: 200px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 16px;
+      animation: panelFloat 6s ease-in-out infinite;
+      animation-delay: -2s;
+    }
+    @keyframes panelFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: #22c55e;
+      border-radius: 50%;
+      animation: pulseDot 2s ease-in-out infinite;
+      box-shadow: 0 0 10px #22c55e;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.85); }
+    }
+    .sync-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: rgba(255,255,255,0.7);
+      margin-top: 8px;
+    }
+    .sync-bar {
+      flex: 1;
+      height: 3px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .sync-fill {
+      height: 100%;
+      background: linear-gradient(90deg, rgba(58,163,255,0.6), rgba(255,73,205,0.6));
+      border-radius: 2px;
+      animation: syncFill 3s ease-in-out infinite;
+    }
+    @keyframes syncFill {
+      0% { width: 0%; }
+      50% { width: 100%; }
+      100% { width: 0%; margin-left: 100%; }
+    }
+
+    /* Insight Callout Cards */
+    .insight-container {
+      position: absolute;
+      top: 45%;
+      right: 20px;
+      width: 180px;
+    }
+    .insight-card {
+      background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 14px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      position: absolute;
+    }
+    .insight-card.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .insight-card.glow {
+      border-color: rgba(58,163,255,0.3);
+      box-shadow: 0 0 20px rgba(58,163,255,0.1), inset 0 0 20px rgba(58,163,255,0.05);
+    }
+    .insight-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, rgba(58,163,255,0.3), rgba(255,73,205,0.3));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+    .insight-text {
+      font-size: 12px;
+      line-height: 1.5;
+      color: rgba(255,255,255,0.85);
+    }
+    .insight-metric {
+      font-size: 18px;
+      font-weight: 600;
+      background: linear-gradient(135deg, #3aa3ff, #ff49cd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Decorative Data Trails */
+    .data-trails {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .trail {
+      position: absolute;
+      width: 2px;
+      background: linear-gradient(to top, transparent, rgba(58,163,255,0.4), transparent);
+      animation: trailFlow 8s linear infinite;
+      opacity: 0;
+    }
+    .trail::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px;
+      height: 4px;
+      background: #3aa3ff;
+      border-radius: 50%;
+      box-shadow: 0 0 10px #3aa3ff, 0 0 20px #3aa3ff;
+      animation: trailDot 2s ease-in-out infinite;
+    }
+    .trail-1 { left: 15%; height: 60%; top: 20%; animation-delay: 0s; }
+    .trail-2 { left: 25%; height: 50%; top: 30%; animation-delay: -2s; }
+    .trail-3 { left: 8%; height: 70%; top: 15%; animation-delay: -4s; }
+    .trail-4 { left: 35%; height: 40%; top: 40%; animation-delay: -6s; }
+    @keyframes trailFlow {
+      0% { opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    @keyframes trailDot {
+      0%, 100% { transform: translateX(-50%) translateY(0); opacity: 1; }
+      50% { transform: translateX(-50%) translateY(10px); opacity: 0.5; }
+    }
+
+    /* Vertical Branding Text */
+    .branding-text {
+      position: absolute;
+      top: 50%;
+      left: 30px;
+      transform: translateY(-50%) rotate(-90deg);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6em;
+      color: rgba(255,255,255,0.04);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* Parallax Container */
+    .parallax-layer {
+      position: absolute;
+      inset: 0;
+      will-change: transform;
+    }
+
+    /* Additional ambient particles */
+    .ambient-particle {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      background: rgba(255,255,255,0.3);
+      border-radius: 50%;
+      animation: ambientFloat 15s ease-in-out infinite;
+    }
+    @keyframes ambientFloat {
+      0%, 100% { transform: translateY(0) translateX(0); opacity: 0.3; }
+      25% { transform: translateY(-30px) translateX(10px); opacity: 0.5; }
+      50% { transform: translateY(-10px) translateX(-5px); opacity: 0.2; }
+      75% { transform: translateY(-40px) translateX(8px); opacity: 0.4; }
+    }
+    body {
+      background: radial-gradient(circle at top, #0f1a2f, #05060c 55%);
+      color: var(--text-light);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    #scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 4px;
+      width: 0;
+      background: conic-gradient(from 0deg, hsl(var(--accent), 90%, 60%), hsl(calc(var(--accent) + 60), 90%, 60%));
+      z-index: 70;
+      border-radius: 0 999px 999px 0;
+      transition: width 0.15s ease-out;
+    }
+    #particle-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .dashboard-shell {
+      position: relative;
+      z-index: 1;
+      backdrop-filter: blur(18px);
+    }
+    .sidebar {
+      background: linear-gradient(165deg, rgba(11, 18, 36, 0.92), rgba(6, 8, 14, 0.85));
+      border-right: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .card {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px rgba(5, 6, 12, 0.45);
+      position: relative;
+      overflow: hidden;
+    }
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(255, 255, 255, 0.12), transparent 45%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    .card:hover::after {
+      opacity: 1;
+    }
+    .accent-dot {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, hsl(var(--accent), 90%, 60%), hsl(calc(var(--accent) + 30), 90%, 70%));
+      box-shadow: 0 12px 25px rgba(15, 76, 129, 0.45);
+    }
+    .floating-shape {
+      position: absolute;
+      width: 160px;
+      height: 160px;
+      border-radius: 32px;
+      background: linear-gradient(145deg, rgba(58, 163, 255, 0.2), rgba(255, 73, 205, 0.2));
+      filter: blur(0px);
+      animation: float 10s ease-in-out infinite;
+      z-index: 0;
+    }
+    .floating-shape.two {
+      animation-duration: 14s;
+      animation-delay: -4s;
+      width: 220px;
+      height: 220px;
+    }
+
+    /* Ensure left atmosphere stays behind main content */
+    .left-atmosphere {
+      z-index: 0;
+    }
+    .dashboard-shell {
+      z-index: 1;
+    }
+
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-25px); }
+      100% { transform: translateY(0px); }
+    }
+    .intro-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #101626, #05060c 65%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 1rem;
+      z-index: 100;
+      color: white;
+      transition: opacity 0.8s ease;
+    }
+    .hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .logo-pulse {
+      width: 90px;
+      height: 90px;
+      border-radius: 22px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .logo-pulse::after,
+    .logo-pulse::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      animation: pulse 2s ease infinite;
+    }
+    .logo-pulse::after { animation-delay: 0.4s; }
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(1.4); opacity: 0; }
+    }
+    .viewport-reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .viewport-reveal.in-view {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .table-container {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: left;
+    }
+    th {
+      cursor: pointer;
+      position: relative;
+    }
+    th .sort-indicator {
+      margin-left: 0.4rem;
+      opacity: 0.5;
+    }
+    .pagination button {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 0.4rem 0.9rem;
+      margin: 0 0.25rem;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+    .pagination button.active,
+    .pagination button:hover {
+      background: hsl(var(--accent), 90%, 60%);
+      color: #05060c;
+      border-color: transparent;
+    }
+    .status-pill {
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      text-transform: capitalize;
+    }
+    .status-active { background: rgba(34, 197, 94, 0.2); color: #76f2b2; }
+    .status-pending { background: rgba(249, 115, 22, 0.2); color: #ffc38f; }
+    .status-paused { background: rgba(244, 63, 94, 0.2); color: #ff99b1; }
+    @media (max-width: 1024px) {
+      .sidebar { position: fixed; inset: 0 auto 0 0; width: 240px; transform: translateX(-100%); transition: transform 0.4s ease; z-index: 40; }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-toggle { display: inline-flex; }
+      .main-content { margin-left: 0 !important; }
+    }
+    @media (max-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+      .charts-grid { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    }
+
+    /* ENHANCED LEFT-SIDE ELEMENTS */
+    /* Enhanced Floating Glass Shapes */
+    .glass-shape {
+      position: absolute;
+      background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 24px;
+      animation: gentleFloat 16s ease-in-out infinite;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+    .glass-shape-1 {
+      width: 140px;
+      height: 140px;
+      top: 15%;
+      left: 40px;
+      animation-delay: 0s;
+      transform: rotate(12deg);
+    }
+    .glass-shape-2 {
+      width: 180px;
+      height: 100px;
+      top: 60%;
+      left: 20px;
+      animation-delay: -6s;
+      transform: rotate(-8deg);
+      background: linear-gradient(145deg, rgba(58,163,255,0.15), rgba(255,73,205,0.08));
+    }
+    .glass-shape-3 {
+      width: 100px;
+      height: 160px;
+      top: 35%;
+      left: 100px;
+      animation-delay: -12s;
+      transform: rotate(22deg);
+      border-radius: 32px;
+    }
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+      50% { transform: translateY(-15px) rotate(2deg) scale(1.02); }
+    }
+
+    /* Data Stream Lines */
+    .data-stream {
+      position: absolute;
+      width: 1px;
+      background: linear-gradient(to bottom, transparent, rgba(58,163,255,0.6), transparent);
+      animation: streamFlow 6s linear infinite;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    .data-stream::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 3px;
+      height: 3px;
+      background: #3aa3ff;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #3aa3ff;
+      animation: streamDot 3s ease-in-out infinite;
+    }
+    .stream-1 { left: 18%; height: 40%; top: 25%; animation-delay: 0s; }
+    .stream-2 { left: 28%; height: 35%; top: 45%; animation-delay: -2s; }
+    .stream-3 { left: 8%; height: 50%; top: 30%; animation-delay: -4s; }
+    @keyframes streamFlow {
+      0% { transform: translateY(0); opacity: 0; }
+      10% { opacity: 0.4; }
+      90% { opacity: 0.4; }
+      100% { transform: translateY(-100%); opacity: 0; }
+    }
+    @keyframes streamDot {
+      0%, 100% { transform: translateX(-50%) translateY(0); opacity: 1; }
+      50% { transform: translateX(-50%) translateY(15px); opacity: 0.3; }
+    }
+
+    /* Enhanced Insight Cards with Glassmorphism */
+    .insight-card-enhanced {
+      background: linear-gradient(145deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04));
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 16px;
+      padding: 18px;
+      opacity: 0;
+      transform: translateY(15px) scale(0.95);
+      transition: all 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: absolute;
+      width: 220px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+      pointer-events: none;
+    }
+    .insight-card-enhanced.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .insight-card-enhanced::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(135deg, rgba(58,163,255,0.2), transparent);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    .insight-card-enhanced.active::before {
+      opacity: 1;
+    }
+    .insight-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .insight-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, hsl(var(--accent), 80%, 60%), hsl(calc(var(--accent) + 40), 80%, 65%));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #05060c;
+    }
+    .insight-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.9);
+      line-height: 1.3;
+    }
+    .insight-value {
+      font-size: 20px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #3aa3ff, #ff49cd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-top: 6px;
+    }
+    .insight-trend {
+      font-size: 11px;
+      color: rgba(255,255,255,0.65);
+      margin-top: 4px;
+    }
+
+    /* Subtle Data Pulse Rings */
+    .pulse-ring {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 1px solid rgba(58,163,255,0.3);
+      animation: ringPulse 4s ease-out infinite;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .pulse-ring-1 { top: 20%; left: 60px; animation-delay: 0s; }
+    .pulse-ring-2 { top: 50%; left: 80px; animation-delay: -2s; }
+    .pulse-ring-3 { top: 75%; left: 40px; animation-delay: -4s; }
+    @keyframes ringPulse {
+      0% { transform: scale(0.8); opacity: 0; }
+      20% { opacity: 0.4; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+
+    /* Ambient Data Dots */
+    .data-dot {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: rgba(58,163,255,0.8);
+      border-radius: 50%;
+      box-shadow: 0 0 8px rgba(58,163,255,0.6);
+      animation: dataFloat 8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .data-dot-1 { top: 30%; left: 25%; animation-delay: 0s; }
+    .data-dot-2 { top: 65%; left: 15%; animation-delay: -3s; }
+    .data-dot-3 { top: 45%; left: 35%; animation-delay: -5s; }
+    @keyframes dataFloat {
+      0%, 100% { transform: translateY(0) translateX(0); opacity: 0.8; }
+      50% { transform: translateY(-10px) translateX(5px); opacity: 0.4; }
+    }
+
+    /* Decorative Hexagons */
+    .hexagon {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, rgba(58,163,255,0.2), rgba(255,73,205,0.15));
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      animation: hexagonFloat 12s ease-in-out infinite;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    .hexagon-1 { top: 25%; left: 120px; animation-delay: 0s; }
+    .hexagon-2 { top: 55%; left: 60px; animation-delay: -4s; }
+    .hexagon-3 { top: 70%; left: 140px; animation-delay: -8s; }
+    @keyframes hexagonFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.4; }
+      50% { transform: translateY(-8px) rotate(180deg); opacity: 0.2; }
+    }
+
+    /* Enhanced Data Flow Waves */
+    .enhanced-wave {
+      position: absolute;
+      width: 100%;
+      height: 80px;
+      opacity: 0.15;
+      animation: enhancedWaveFlow 10s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+    .enhanced-wave-1 {
+      top: 20%;
+      background: linear-gradient(90deg, transparent, rgba(58,163,255,0.4), transparent);
+      animation-delay: 0s;
+    }
+    .enhanced-wave-2 {
+      top: 50%;
+      background: linear-gradient(90deg, transparent, rgba(255,73,205,0.3), transparent);
+      animation-delay: -5s;
+    }
+    @keyframes enhancedWaveFlow {
+      0% { transform: translateX(-5%); opacity: 0.1; }
+      100% { transform: translateX(5%); opacity: 0.2; }
+    }
+
+    /* Subtle Glow Lines */
+    .glow-line {
+      position: absolute;
+      height: 1px;
+      width: 80px;
+      background: linear-gradient(90deg, transparent, rgba(58,163,255,0.6), transparent);
+      animation: glowLineSlide 6s ease-in-out infinite;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+    .glow-line-1 { top: 35%; left: 20px; animation-delay: 0s; }
+    .glow-line-2 { top: 60%; left: 100px; animation-delay: -2s; }
+    .glow-line-3 { top: 80%; left: 40px; animation-delay: -4s; }
+    @keyframes glowLineSlide {
+      0%, 100% { transform: translateX(0); opacity: 0; }
+      50% { transform: translateX(20px); opacity: 0.6; }
+    }
+  </style>
+</head>
+<body>
+  <div id="scroll-progress"></div>
+  <canvas id="particle-canvas"></canvas>
+  <div class="floating-shape" style="top: 15%; right: 5%;"></div>
+  <div class="floating-shape two" style="bottom: 10%; left: 5%;"></div>
+
+  <!-- Left Side Atmospheric Enhancements -->
+  <div class="left-atmosphere" id="leftAtmosphere">
+    <!-- Glowing Gradient Orbs -->
+    <div class="orb orb-1 parallax-layer" data-speed="0.02"></div>
+    <div class="orb orb-2 parallax-layer" data-speed="0.03"></div>
+    <div class="orb orb-3 parallax-layer" data-speed="0.015"></div>
+
+    <!-- Enhanced Floating Glass Shapes -->
+    <div class="glass-shape glass-shape-1 parallax-layer" data-speed="0.025"></div>
+    <div class="glass-shape glass-shape-2 parallax-layer" data-speed="0.035"></div>
+    <div class="glass-shape glass-shape-3 parallax-layer" data-speed="0.02"></div>
+
+    <!-- Abstract Grid Overlay -->
+    <div class="grid-overlay parallax-layer" data-speed="0.01"></div>
+
+    <!-- Wave/Data Flow Pattern -->
+    <div class="wave-overlay parallax-layer" data-speed="0.005"></div>
+
+    <!-- Enhanced Data Flow Waves -->
+    <div class="enhanced-wave enhanced-wave-1 parallax-layer" data-speed="0.008"></div>
+    <div class="enhanced-wave enhanced-wave-2 parallax-layer" data-speed="0.006"></div>
+
+    <!-- Data Stream Lines -->
+    <div class="data-stream stream-1"></div>
+    <div class="data-stream stream-2"></div>
+    <div class="data-stream stream-3"></div>
+
+    <!-- Subtle Pulse Rings -->
+    <div class="pulse-ring pulse-ring-1"></div>
+    <div class="pulse-ring pulse-ring-2"></div>
+    <div class="pulse-ring pulse-ring-3"></div>
+
+    <!-- Ambient Data Dots -->
+    <div class="data-dot data-dot-1"></div>
+    <div class="data-dot data-dot-2"></div>
+    <div class="data-dot data-dot-3"></div>
+
+    <!-- Decorative Hexagons -->
+    <div class="hexagon hexagon-1 parallax-layer" data-speed="0.015"></div>
+    <div class="hexagon hexagon-2 parallax-layer" data-speed="0.02"></div>
+    <div class="hexagon hexagon-3 parallax-layer" data-speed="0.018"></div>
+
+    <!-- Subtle Glow Lines -->
+    <div class="glow-line glow-line-1"></div>
+    <div class="glow-line glow-line-2"></div>
+    <div class="glow-line glow-line-3"></div>
+
+    <!-- Noise Overlay -->
+    <div class="noise-overlay"></div>
+
+    <!-- Data Trails -->
+    <div class="data-trails">
+      <div class="trail trail-1"></div>
+      <div class="trail trail-2"></div>
+      <div class="trail trail-3"></div>
+      <div class="trail trail-4"></div>
+    </div>
+
+    <!-- Ambient Particles -->
+    <div class="ambient-particle" style="top: 25%; left: 20%; animation-delay: 0s;"></div>
+    <div class="ambient-particle" style="top: 40%; left: 30%; animation-delay: -3s;"></div>
+    <div class="ambient-particle" style="top: 55%; left: 15%; animation-delay: -6s;"></div>
+    <div class="ambient-particle" style="top: 70%; left: 25%; animation-delay: -9s;"></div>
+    <div class="ambient-particle" style="top: 35%; left: 10%; animation-delay: -12s;"></div>
+
+    <!-- Live Signal Status Panel -->
+    <div class="signal-panel parallax-layer" data-speed="0.02">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs uppercase tracking-[0.2em] text-white/60">System Status</span>
+        <div class="pulse-dot"></div>
+      </div>
+      <p class="text-sm font-medium text-white/90">All Systems Operational</p>
+      <div class="sync-indicator">
+        <span>12 Active Streams</span>
+        <div class="sync-bar">
+          <div class="sync-fill"></div>
+        </div>
+        <span>142ms</span>
+      </div>
+    </div>
+
+    <!-- Enhanced Insight Callout Cards -->
+    <div class="insight-container" style="top: 40%; width: 240px;">
+      <div class="insight-card-enhanced active" id="insightEnhanced1">
+        <div class="insight-header">
+          <div class="insight-badge">📊</div>
+          <div class="insight-title">Live signals stabilised</div>
+        </div>
+        <div class="insight-value">99.2%</div>
+        <div class="insight-trend">Network integrity optimal</div>
+      </div>
+      <div class="insight-card-enhanced" id="insightEnhanced2">
+        <div class="insight-header">
+          <div class="insight-badge">📈</div>
+          <div class="insight-title">Engagement trending</div>
+        </div>
+        <div class="insight-value">+23%</div>
+        <div class="insight-trend">Week-over-week growth</div>
+      </div>
+      <div class="insight-card-enhanced" id="insightEnhanced3">
+        <div class="insight-header">
+          <div class="insight-badge">⚡</div>
+          <div class="insight-title">Data velocity</div>
+        </div>
+        <div class="insight-value">142ms</div>
+        <div class="insight-trend">Sub-optimal latency</div>
+      </div>
+    </div>
+
+    <!-- Subtle Branding Text -->
+    <div class="branding-text parallax-layer" data-speed="0.005">ANALYTICS OS • SIGNAL FLOW • DATA CONTINUUM</div>
+  </div>
+
+  <div id="intro" class="intro-overlay">
+    <div class="logo-pulse">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+        <path d="M3 12h3l2-5 4 10 2-6 1 4h6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <p class="text-xl tracking-widest uppercase text-gray-200">Initialising Signal Stack</p>
+  </div>
+
+  <div class="dashboard-shell">
+    <div class="flex">
+      <aside id="sidebar" class="sidebar w-64 min-h-screen hidden lg:flex flex-col p-6 space-y-6">
+        <div>
+          <div class="flex items-center gap-3">
+            <div class="accent-dot"></div>
+            <div>
+              <p class="text-sm uppercase tracking-[0.3em] text-white/70">PulseStream</p>
+              <p class="text-lg font-semibold">Analytics OS</p>
+            </div>
+          </div>
+        </div>
+        <nav class="space-y-3 text-white/70">
+          <p class="text-xs uppercase tracking-[0.2em] text-white/40 mb-2">Navigate</p>
+          <a class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-white/5 transition" href="#">Overview</a>
+          <a class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-white/5 transition" href="#">Revenue</a>
+          <a class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-white/5 transition" href="#">Engagement</a>
+          <a class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-white/5 transition" href="#">Acquisition</a>
+          <a class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-white/5 transition" href="#">Automation</a>
+        </nav>
+        <div class="mt-auto card p-4">
+          <p class="text-sm text-white/60">Connected</p>
+          <p class="text-lg font-semibold">postgresql+streamlit</p>
+          <p class="text-xs text-white/40 mt-1">Realtime sync enabled</p>
+        </div>
+      </aside>
+
+      <main class="main-content flex-1 min-h-screen ml-0 lg:ml-64 p-6 lg:p-10 space-y-8">
+        <header class="flex flex-wrap items-center gap-4 justify-between card p-5">
+          <div>
+            <p class="text-sm uppercase tracking-[0.4em] text-white/60">Live Mission</p>
+            <h1 class="text-2xl font-semibold">Analytics Control Center</h1>
+          </div>
+          <div class="flex items-center gap-3">
+            <button id="sidebarToggle" class="sidebar-toggle hidden px-3 py-2 rounded-full border border-white/15 text-sm">Menu</button>
+            <div class="relative">
+              <input class="bg-white/5 border border-white/10 rounded-full px-4 py-2" placeholder="Search metrics" />
+              <span class="absolute right-4 top-1/2 -translate-y-1/2 text-white/50">⌘K</span>
+            </div>
+            <button class="px-4 py-2 rounded-full border border-white/20 hover:bg-white/10">Sync</button>
+          </div>
+        </header>
+
+        <section class="kpi-grid grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+          <article class="card p-5 viewport-reveal">
+            <div class="flex items-start justify-between">
+              <p class="text-sm text-white/60">Active Users</p>
+              <span class="text-xs px-3 py-1 rounded-full bg-white/10">Realtime</span>
+            </div>
+            <p class="text-4xl font-semibold mt-4">82,491</p>
+            <p class="text-sm text-emerald-300 mt-2">↗︎ Up 12.4% vs last week</p>
+          </article>
+          <article class="card p-5 viewport-reveal">
+            <div class="flex items-start justify-between">
+              <p class="text-sm text-white/60">MRR</p>
+              <span class="text-xs px-3 py-1 rounded-full bg-white/10">USD</span>
+            </div>
+            <p class="text-4xl font-semibold mt-4">$612K</p>
+            <p class="text-sm text-emerald-300 mt-2">↗︎ Up 8.1% MoM</p>
+          </article>
+          <article class="card p-5 viewport-reveal">
+            <div class="flex items-start justify-between">
+              <p class="text-sm text-white/60">Growth Velocity</p>
+            </div>
+            <p class="text-4xl font-semibold mt-4">138%</p>
+            <p class="text-sm text-orange-200 mt-2">Experimental cohorts included</p>
+          </article>
+          <article class="card p-5 viewport-reveal">
+            <div class="flex items-start justify-between">
+              <p class="text-sm text-white/60">Signal Health</p>
+            </div>
+            <p class="text-4xl font-semibold mt-4">97.4%</p>
+            <p class="text-sm text-white/60 mt-2">Latency: 142ms</p>
+          </article>
+        </section>
+
+        <section class="charts-grid grid gap-6 lg:grid-cols-2">
+          <div class="card p-6 space-y-4 viewport-reveal">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-sm uppercase tracking-[0.3em] text-white/50">Engagement</p>
+                <h2 class="text-xl font-semibold">User Journey Continuum</h2>
+              </div>
+              <button class="px-4 py-2 rounded-full border border-white/15">Export</button>
+            </div>
+            <canvas id="lineChart" height="260"></canvas>
+          </div>
+          <div class="card p-6 space-y-4 viewport-reveal">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-sm uppercase tracking-[0.3em] text-white/50">Revenue Mix</p>
+                <h2 class="text-xl font-semibold">Product Streams</h2>
+              </div>
+              <button class="px-4 py-2 rounded-full border border-white/15">Detail</button>
+            </div>
+            <canvas id="barChart" height="260"></canvas>
+          </div>
+          <div class="card p-6 space-y-4 viewport-reveal">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-sm uppercase tracking-[0.3em] text-white/50">Retention</p>
+                <h2 class="text-xl font-semibold">Lifetime Value Arc</h2>
+              </div>
+              <button class="px-4 py-2 rounded-full border border-white/15">Simulate</button>
+            </div>
+            <canvas id="areaChart" height="260"></canvas>
+          </div>
+          <div class="card p-6 space-y-4 viewport-reveal">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-sm uppercase tracking-[0.3em] text-white/50">Platform Split</p>
+                <h2 class="text-xl font-semibold">Audience Stack</h2>
+              </div>
+              <button class="px-4 py-2 rounded-full border border-white/15">Insights</button>
+            </div>
+            <canvas id="pieChart" height="260"></canvas>
+          </div>
+        </section>
+
+        <section class="card p-6 space-y-6 viewport-reveal">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p class="text-sm uppercase tracking-[0.3em] text-white/50">Pipeline</p>
+              <h2 class="text-2xl font-semibold">Accounts & Signals</h2>
+            </div>
+            <div class="flex flex-wrap gap-3">
+              <input id="filterInput" class="bg-white/5 border border-white/10 rounded-full px-4 py-2" placeholder="Filter accounts"> 
+              <select id="statusFilter" class="bg-white/5 border border-white/10 rounded-full px-4 py-2">
+                <option value="all">All status</option>
+                <option value="active">Active</option>
+                <option value="pending">Pending</option>
+                <option value="paused">Paused</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th data-key="name">Account <span class="sort-indicator">↕</span></th>
+                  <th data-key="owner">Owner <span class="sort-indicator">↕</span></th>
+                  <th data-key="mrr">MRR <span class="sort-indicator">↕</span></th>
+                  <th data-key="status">Status <span class="sort-indicator">↕</span></th>
+                  <th data-key="updated">Updated <span class="sort-indicator">↕</span></th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <p class="text-sm text-white/60" id="tableSummary"></p>
+            <div class="pagination" id="pagination"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const accentRoot = document.documentElement;
+    let hue = 210;
+    function animateAccent() {
+      hue = (hue + 0.05) % 360;
+      accentRoot.style.setProperty('--accent', hue.toFixed(2));
+      requestAnimationFrame(animateAccent);
+    }
+    animateAccent();
+
+    const scrollProgress = document.getElementById('scroll-progress');
+    window.addEventListener('scroll', () => {
+      const scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
+      const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      const progress = (scrollTop / scrollHeight) * 100;
+      scrollProgress.style.width = progress + '%';
+    });
+
+    const intro = document.getElementById('intro');
+    const visited = localStorage.getItem('pulse_visited');
+    if (!visited) {
+      setTimeout(() => {
+        intro.classList.add('hidden');
+        localStorage.setItem('pulse_visited', 'true');
+      }, 2200);
+    } else {
+      intro.classList.add('hidden');
+    }
+
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    sidebarToggle?.addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+    });
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in-view');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.2 });
+    document.querySelectorAll('.viewport-reveal').forEach(el => observer.observe(el));
+
+    const chartDefaults = {
+      color: 'rgba(255,255,255,0.8)',
+      borderColor: 'rgba(255,255,255,0.2)',
+      font: { family: 'Space Grotesk' },
+      plugins: { legend: { labels: { color: '#d4dcff' } }, tooltip: { backgroundColor: 'rgba(5,6,12,0.85)', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1 } },
+      scales: { x: { ticks: { color: '#96a3d1' }, grid: { color: 'rgba(255,255,255,0.05)' } }, y: { ticks: { color: '#96a3d1' }, grid: { color: 'rgba(255,255,255,0.05)' } } }
+    };
+
+    const lineCtx = document.getElementById('lineChart');
+    new Chart(lineCtx, {
+      type: 'line',
+      data: {
+        labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+        datasets: [{
+          label: 'Activation',
+          data: [34, 41, 38, 49, 52, 57, 60],
+          borderColor: 'hsl(190, 90%, 60%)',
+          fill: false,
+          tension: 0.4,
+          pointRadius: 4,
+          pointBackgroundColor: '#fff'
+        },{
+          label: 'Retention',
+          data: [22, 28, 31, 35, 37, 40, 43],
+          borderColor: 'hsl(320, 90%, 65%)',
+          fill: false,
+          tension: 0.4,
+          borderDash: [4,4]
+        }]
+      },
+      options: chartDefaults
+    });
+
+    const barCtx = document.getElementById('barChart');
+    new Chart(barCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Core', 'AI', 'Services', 'Labs', 'Marketplace'],
+        datasets: [{
+          label: 'MRR ($K)',
+          data: [220, 135, 96, 65, 102],
+          backgroundColor: ['hsl(190, 90%, 60%)','hsl(230, 90%, 60%)','hsl(280, 90%, 60%)','hsl(320, 90%, 60%)','hsl(20, 90%, 60%)']
+        }]
+      },
+      options: {
+        ...chartDefaults,
+        scales: {
+          x: { ticks: { color: '#96a3d1' }, grid: { display: false } },
+          y: { ticks: { color: '#96a3d1' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+        }
+      }
+    });
+
+    const areaCtx = document.getElementById('areaChart');
+    new Chart(areaCtx, {
+      type: 'line',
+      data: {
+        labels: ['Week 1','Week 2','Week 3','Week 4','Week 5','Week 6'],
+        datasets: [{
+          label: 'Net Revenue',
+          data: [58, 64, 61, 75, 88, 95],
+          backgroundColor: 'rgba(52, 211, 153, 0.2)',
+          borderColor: 'rgba(52, 211, 153, 1)',
+          fill: true,
+          tension: 0.5
+        }]
+      },
+      options: chartDefaults
+    });
+
+    const pieCtx = document.getElementById('pieChart');
+    new Chart(pieCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Web', 'Mobile', 'API', 'Partner'],
+        datasets: [{
+          data: [44, 28, 18, 10],
+          backgroundColor: ['hsl(190, 90%, 60%)','hsl(270, 90%, 65%)','hsl(320, 90%, 65%)','hsl(40, 90%, 65%)'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        plugins: { legend: { position: 'bottom', labels: { color: '#d4dcff' } } },
+        cutout: '65%'
+      }
+    });
+
+    const mockData = [
+      { name: 'Nebula Quantum', owner: 'Aria Jacobs', mrr: 189000, status: 'active', updated: '2m ago' },
+      { name: 'Helix Bio', owner: 'Ryo Tanaka', mrr: 83000, status: 'pending', updated: '12m ago' },
+      { name: 'NovaPay', owner: 'Ella Ramirez', mrr: 223000, status: 'active', updated: '4m ago' },
+      { name: 'Lumen Cloud', owner: 'Kai Morgan', mrr: 109000, status: 'paused', updated: '1h ago' },
+      { name: 'Atlas Vision', owner: 'Priya Singh', mrr: 152000, status: 'active', updated: '18m ago' },
+      { name: 'Zephyr Robotics', owner: 'Noah Wells', mrr: 97000, status: 'pending', updated: '9m ago' },
+      { name: 'Orion Edge', owner: 'Lena Hoffman', mrr: 133000, status: 'active', updated: '27m ago' },
+      { name: 'Pulse BioSync', owner: 'Mason Liu', mrr: 62000, status: 'paused', updated: '3h ago' },
+      { name: 'Cryptex Labs', owner: 'Joey Alvarez', mrr: 141000, status: 'active', updated: '6m ago' },
+      { name: 'Solstice Media', owner: 'Ivy Chen', mrr: 101000, status: 'pending', updated: '44m ago' },
+      { name: 'Arcadian Grid', owner: 'Elias Ford', mrr: 72000, status: 'active', updated: '13m ago' },
+      { name: 'Hyperlane AI', owner: 'Mira Patel', mrr: 195000, status: 'active', updated: '1m ago' }
+    ];
+    let currentPage = 1;
+    const rowsPerPage = 5;
+    let currentSort = { key: 'name', direction: 'asc' };
+
+    const tableBody = document.getElementById('tableBody');
+    const tableSummary = document.getElementById('tableSummary');
+    const pagination = document.getElementById('pagination');
+    const filterInput = document.getElementById('filterInput');
+    const statusFilter = document.getElementById('statusFilter');
+
+    function formatCurrency(value) {
+      return '$' + (value / 1000).toFixed(0) + 'K';
+    }
+
+    function getFilteredData() {
+      const search = filterInput.value.toLowerCase();
+      const status = statusFilter.value;
+      return mockData.filter(item => {
+        const matchesSearch = item.name.toLowerCase().includes(search) || item.owner.toLowerCase().includes(search);
+        const matchesStatus = status === 'all' ? true : item.status === status;
+        return matchesSearch && matchesStatus;
+      });
+    }
+
+    function sortData(data) {
+      return data.sort((a, b) => {
+        const { key, direction } = currentSort;
+        const multiplier = direction === 'asc' ? 1 : -1;
+        if (typeof a[key] === 'number') {
+          return (a[key] - b[key]) * multiplier;
+        }
+        return a[key].localeCompare(b[key]) * multiplier;
+      });
+    }
+
+    function renderTable() {
+      const filtered = sortData(getFilteredData());
+      const totalPages = Math.ceil(filtered.length / rowsPerPage) || 1;
+      if (currentPage > totalPages) currentPage = totalPages;
+      const start = (currentPage - 1) * rowsPerPage;
+      const visible = filtered.slice(start, start + rowsPerPage);
+
+      tableBody.innerHTML = visible.map(item => `
+        <tr>
+          <td>
+            <p class="font-semibold">${item.name}</p>
+            <p class="text-sm text-white/50">Streamlit Surface</p>
+          </td>
+          <td>${item.owner}</td>
+          <td>${formatCurrency(item.mrr)}</td>
+          <td><span class="status-pill status-${item.status}">${item.status}</span></td>
+          <td>${item.updated}</td>
+        </tr>
+      `).join('');
+
+      tableSummary.textContent = `Showing ${visible.length} of ${filtered.length} records`;
+
+      pagination.innerHTML = '';
+      for (let i = 1; i <= totalPages; i++) {
+        const btn = document.createElement('button');
+        btn.textContent = i;
+        if (i === currentPage) btn.classList.add('active');
+        btn.addEventListener('click', () => {
+          currentPage = i;
+          renderTable();
+        });
+        pagination.appendChild(btn);
+      }
+    }
+
+    document.querySelectorAll('th[data-key]').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.key;
+        if (currentSort.key === key) {
+          currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+        } else {
+          currentSort.key = key;
+          currentSort.direction = 'asc';
+        }
+        renderTable();
+      });
+    });
+
+    filterInput.addEventListener('input', () => {
+      currentPage = 1;
+      renderTable();
+    });
+    statusFilter.addEventListener('change', () => {
+      currentPage = 1;
+      renderTable();
+    });
+
+    renderTable();
+
+    const canvas = document.getElementById('particle-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    const particleCount = 80;
+    let mouse = { x: null, y: null };
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      particles = Array.from({ length: particleCount }, () => createParticle());
+    }
+
+    function createParticle() {
+      return {
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        radius: Math.random() * 2 + 0.5,
+        vx: (Math.random() - 0.5) * 0.3,
+        vy: (Math.random() - 0.5) * 0.3,
+        alpha: Math.random() * 0.5 + 0.2
+      };
+    }
+
+    function drawParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (mouse.x && Math.hypot(mouse.x - p.x, mouse.y - p.y) < 120) {
+          p.x += (p.x - mouse.x) * 0.01;
+          p.y += (p.y - mouse.y) * 0.01;
+        }
+        if (p.x > canvas.width || p.x < 0) p.vx *= -1;
+        if (p.y > canvas.height || p.y < 0) p.vy *= -1;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(173, 216, 255, ${p.alpha})`;
+        ctx.fill();
+      });
+      requestAnimationFrame(drawParticles);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+    window.addEventListener('mouseout', () => {
+      mouse.x = null;
+      mouse.y = null;
+    });
+
+    resizeCanvas();
+    drawParticles();
+
+    document.querySelectorAll('.card button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        btn.classList.add('ring-4', 'ring-white/20');
+        setTimeout(() => btn.classList.remove('ring-4', 'ring-white/20'), 600);
+      });
+    });
+
+    // Enhanced Insight Card Cycling
+    const insightCardsEnhanced = document.querySelectorAll('.insight-card-enhanced');
+    let currentInsightEnhanced = 0;
+
+    function cycleInsightsEnhanced() {
+      insightCardsEnhanced.forEach((card, index) => {
+        card.classList.remove('active');
+      });
+      insightCardsEnhanced[currentInsightEnhanced].classList.add('active');
+      currentInsightEnhanced = (currentInsightEnhanced + 1) % insightCardsEnhanced.length;
+    }
+
+    // Start cycling after initial delay
+    setTimeout(() => {
+      setInterval(cycleInsightsEnhanced, 4000);
+    }, 3000);
+
+    // Parallax Effects for Left Side Elements
+    const parallaxLayers = document.querySelectorAll('.parallax-layer');
+    let mouseX = null;
+    let mouseY = null;
+    let scrollY = window.scrollY;
+
+    document.addEventListener('mousemove', (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+    });
+
+    window.addEventListener('scroll', () => {
+      scrollY = window.scrollY;
+    });
+
+    function updateParallax() {
+      parallaxLayers.forEach(layer => {
+        const speed = parseFloat(layer.dataset.speed) || 0.02;
+        let x = 0;
+        let y = 0;
+
+        if (mouseX !== null) {
+          const rect = layer.getBoundingClientRect();
+          const centerX = rect.left + rect.width / 2;
+          const centerY = rect.top + rect.height / 2;
+          x = (mouseX - centerX) * speed * 0.5;
+          y = (mouseY - centerY) * speed * 0.5;
+        }
+
+        y += scrollY * speed;
+        layer.style.transform = `translate(${x}px, ${y}px)`;
+      });
+
+      requestAnimationFrame(updateParallax);
+    }
+
+    updateParallax();
+
+    // Subtle orb color animation
+    const orbs = document.querySelectorAll('.orb');
+    let orbHue = 0;
+    function animateOrbs() {
+      orbHue = (orbHue + 0.02) % 360;
+      orbs.forEach((orb, index) => {
+        const hueOffset = index * 40;
+        const hue = (orbHue + hueOffset) % 360;
+        orb.style.background = `radial-gradient(circle, hsla(${hue}, 80%, 60%, 0.4), transparent 70%)`;
+      });
+      requestAnimationFrame(animateOrbs);
+    }
+    animateOrbs();
+  </script>
+</body>
+</html>
